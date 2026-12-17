@@ -7,6 +7,20 @@ import org.bukkit.Bukkit.createInventory
 fun registerCommands() {
     val plugin = SkyTorch.instance
 
+    plugin.getCommand("skytorch")?.setExecutor { sender, _, _, args ->
+        if (args.getOrNull(0) != "strike") return@setExecutor false
+        val name = args.getOrNull(1) ?: return@setExecutor false
+        val player = plugin.server.getPlayerExact(name)
+        if (player == null) {
+            sender.sendMessage("Player not found: $name")
+            return@setExecutor true
+        }
+        val seconds = (args.getOrNull(2)?.toIntOrNull() ?: 15).coerceIn(10, 120)
+        strike(player, seconds)
+        sender.sendMessage("Strike on ${player.name}, restoring in $seconds s")
+        return@setExecutor true
+    }
+
     plugin.getCommand("items")?.setExecutor { sender, _, _, _ ->
         val player = sender as? org.bukkit.entity.Player ?: return@setExecutor true
 

@@ -5,6 +5,11 @@ main: com.heledron.sky_torch.SkyTorch
 api-version: '1.20'
 
 commands:
+  skytorch:
+    description: Fire the laser on a player and restore the terrain
+    usage: /skytorch strike <player> [seconds]
+    permission: sky_torch.strike
+
   items:
     description: Open the items menu
     usage: /items
@@ -26,6 +31,10 @@ commands:
     permission: sky_torch.scale
 
 permissions:
+  sky_torch.strike:
+    description: Allows firing the laser on players
+    default: op
+
   sky_torch.items:
     description: Allows access to the items command
     default: op

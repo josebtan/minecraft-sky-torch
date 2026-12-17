@@ -3,15 +3,18 @@ package com.heledron.sky_torch.utilities
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
+import org.bukkit.block.TileState
 
 
 private val savedData = mutableMapOf<Block, BlockData>()
 fun setBlock(block: Block, data: BlockData) {
+    if (isProtected(block)) return
     saveAdjacentBlocks(block)
     block.setBlockData(data, false)
 }
 
 fun setBlock(block: Block, data: Material) {
+    if (isProtected(block)) return
     saveAdjacentBlocks(block)
     block.setType(data, false)
 }
@@ -33,6 +36,10 @@ private fun saveAdjacentBlocks(block: Block) {
     saveBlock(block.getRelative(0, 0, -1))
 }
 
+// Chests, barrels, furnaces, signs, spawners, etc. are never modified
+private fun isProtected(block: Block) = block.getState(false) is TileState
+
 private fun saveBlock(block: Block) {
+    if (isProtected(block)) return
     if (block !in savedData) savedData[block] = block.blockData
 }
