@@ -2,7 +2,6 @@ package com.heledron.sky_torch
 
 import com.heledron.sky_torch.laser.LaserPlacement
 import com.heledron.sky_torch.laser.spawnLaserWithChargeUp
-import com.heledron.sky_torch.utilities.interval
 import com.heledron.sky_torch.utilities.runLater
 import com.heledron.sky_torch.utilities.undoSetBlock
 import org.bukkit.Location
@@ -11,11 +10,9 @@ import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.util.Vector
 
-/** Damage dealt when the laser lands (2 hearts) and how long the target burns (ticks). */
-private const val IMPACT_DAMAGE = 4.0
-private const val BURN_TICKS = 100
-/** The strike never takes the target below this health (1 heart). */
-private const val MIN_HEALTH = 2.0
+/** Launch at impact: upward and backwards (away from the laser), then slow falling brings the target down. */
+private const val LAUNCH_UP = 1.6
+private const val LAUNCH_BACK = 0.6
 /** The laser lands this many ticks after the strike command (charge-up). */
 private const val IMPACT_DELAY = 45L
 
@@ -29,14 +26,14 @@ fun strike(player: Player, seconds: Int) {
     val start = player.location.clone()
     returnPoints.putIfAbsent(player, start)
 
-    // slow falling cancels fall damage if the hole swallows the target; fire and the impact do hurt
+    // slow falling lets the launched target float down without fall damage
     player.addPotionEffect(PotionEffect(PotionEffectType.SLOW_FALLING, (ticks + 100).toInt(), 0, true, false, false))
-
-    runLater(IMPACT_DELAY) { hurt(player) }
 
     val direction = start.direction.setY(0.0)
     if (direction.lengthSquared() < 1.0E-6) direction.setX(1.0)
     direction.normalize()
+
+    runLater(IMPACT_DELAY) { launch(player, direction) }
 
     val hit = start.toVector()
     val origin = hit.clone().add(direction.clone().add(Vector(0, 1, 0)).rotateAroundY(Math.PI / 6).multiply(600))
@@ -53,21 +50,11 @@ fun strike(player: Player, seconds: Int) {
     runLater(ticks) { if (id == latestStrike) restoreAll() }
 }
 
-/** Impact damage plus burning, never lethal. */
-private fun hurt(player: Player) {
+/** The impact throws the target into the air. */
+private fun launch(player: Player, direction: Vector) {
     if (!player.isOnline || player.isDead) return
-    val safeDamage = (player.health - MIN_HEALTH).coerceIn(0.0, IMPACT_DAMAGE)
-    if (safeDamage > 0) player.damage(safeDamage)
-    player.fireTicks = BURN_TICKS
-
-    // keep the fire from killing: put it out when health is low
-    var left = BURN_TICKS / 5 + 2
-    var guard: java.io.Closeable? = null
-    guard = interval(5, 5) {
-        left--
-        if (!player.isOnline || player.isDead || left <= 0) { guard?.close(); return@interval }
-        if (player.health <= MIN_HEALTH + 1.0) player.fireTicks = 0
-    }
+    player.fallDistance = 0f
+    player.velocity = Vector(-direction.x * LAUNCH_BACK, LAUNCH_UP, -direction.z * LAUNCH_BACK)
 }
 
 private fun restoreAll() {
