@@ -16,8 +16,9 @@ fun registerCommands() {
             return@setExecutor true
         }
         val seconds = (args.getOrNull(2)?.toIntOrNull() ?: 15).coerceIn(10, 120)
-        strike(player, seconds)
-        sender.sendMessage("Strike on ${player.name}, restoring in $seconds s")
+        val state = strike(player, seconds)
+        if (state == null) sender.sendMessage("${player.name} is dead or offline")
+        else sender.sendMessage("Strike on ${player.name} (combo level ${state.level}, mob radius ${state.radius}), ending in $seconds s")
         return@setExecutor true
     }
 
