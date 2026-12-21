@@ -7,6 +7,11 @@ import org.bukkit.block.TileState
 
 
 private val savedData = mutableMapOf<Block, BlockData>()
+
+/** World names (prefix match, so "oneblock_world" also covers its nether/end) where changes are permanent. */
+var permanentWorlds: List<String> = listOf("oneblock_world")
+
+fun isPermanentWorld(world: org.bukkit.World) = permanentWorlds.any { world.name.startsWith(it) }
 fun setBlock(block: Block, data: BlockData) {
     if (isProtected(block)) return
     saveAdjacentBlocks(block)
@@ -45,6 +50,7 @@ private fun saveAdjacentBlocks(block: Block) {
 private fun isProtected(block: Block) = block.getState(false) is TileState
 
 private fun saveBlock(block: Block) {
+    if (isPermanentWorld(block.world)) return   // not recorded: nothing will ever be restored there
     if (isProtected(block)) return
     if (block !in savedData) savedData[block] = block.blockData
 }

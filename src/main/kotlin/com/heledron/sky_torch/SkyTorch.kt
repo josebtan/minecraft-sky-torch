@@ -13,6 +13,7 @@ class SkyTorch : JavaPlugin() {
         super.reloadConfig()
         val map = configSectionToMap(config.getConfigurationSection("laser")) ?: return
         AppState.options = Serializer.fromMap(map, LaserOptions::class.java)
+        permanentWorlds = config.getStringList("permanent-worlds")
     }
 
     fun writeAndSaveConfig() {
@@ -23,6 +24,9 @@ class SkyTorch : JavaPlugin() {
     override fun onEnable() {
         instance = this
 
+        config.addDefault("permanent-worlds", listOf("oneblock_world"))
+        config.options().copyDefaults(true)
+        permanentWorlds = config.getStringList("permanent-worlds")
         writeAndSaveConfig()
 
         onTick {

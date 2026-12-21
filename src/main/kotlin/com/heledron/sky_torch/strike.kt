@@ -3,6 +3,7 @@ package com.heledron.sky_torch
 import com.heledron.sky_torch.laser.LaserPlacement
 import com.heledron.sky_torch.laser.spawnLaserWithChargeUp
 import com.heledron.sky_torch.utilities.interval
+import com.heledron.sky_torch.utilities.isPermanentWorld
 import com.heledron.sky_torch.utilities.runLater
 import com.heledron.sky_torch.utilities.undoSetBlock
 import org.bukkit.Location
@@ -39,7 +40,7 @@ fun strike(player: Player, seconds: Int) {
     val ticks = seconds * 20L
     val id = ++latestStrike
     val start = player.location.clone()
-    returnPoints.putIfAbsent(player, start)
+    if (!isPermanentWorld(player.world)) returnPoints.putIfAbsent(player, start)
 
     val direction = start.direction.setY(0.0)
     if (direction.lengthSquared() < 1.0E-6) direction.setX(1.0)
