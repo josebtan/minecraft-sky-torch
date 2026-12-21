@@ -19,6 +19,11 @@ fun setBlock(block: Block, data: Material) {
     block.setType(data, false)
 }
 
+/** Records a block that is about to be changed by something else (vanilla fire, falling blocks) while a strike is active. */
+fun trackBlockChange(block: Block) {
+    if (savedData.isNotEmpty()) saveBlock(block)
+}
+
 fun undoSetBlock() {
     for ((block, data) in savedData) {
         block.setBlockData(data, false)

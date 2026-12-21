@@ -33,6 +33,7 @@ class SkyTorch : JavaPlugin() {
 
         registerCustomItems()
         registerCommands()
+        registerStrikeTracking()
     }
 
     override fun onDisable() {

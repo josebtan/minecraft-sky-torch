@@ -14,14 +14,14 @@ import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.util.Vector
 
-/** Launch at impact: upward and backwards (away from the laser), then slow falling brings the target down. */
+/** Launch at impact: upward and backwards (away from the laser). */
 private const val LAUNCH_UP = 1.6
 private const val LAUNCH_BACK = 0.6
 /** Damage dealt to the target at impact (5 hearts). The strike never takes the target below MIN_HEALTH (1 heart). */
 private const val IMPACT_DAMAGE = 10.0
 private const val MIN_HEALTH = 2.0
-/** The target burns while airborne; it is put out on landing (or after this many ticks). */
-private const val MAX_BURN_TICKS = 400
+/** The target is set on fire once and burns like in vanilla (water or time puts it out; landing does not). */
+private const val BURN_TICKS = 160
 /** Mobs within this radius of the target are damaged, pushed away and set on fire at impact. */
 private const val MOB_RADIUS = 8.0
 private const val MOB_DAMAGE = 12.0
@@ -40,9 +40,6 @@ fun strike(player: Player, seconds: Int) {
     val id = ++latestStrike
     val start = player.location.clone()
     returnPoints.putIfAbsent(player, start)
-
-    // slow falling lets the launched target float down without fall damage
-    player.addPotionEffect(PotionEffect(PotionEffectType.SLOW_FALLING, (ticks + 100).toInt(), 0, true, false, false))
 
     val direction = start.direction.setY(0.0)
     if (direction.lengthSquared() < 1.0E-6) direction.setX(1.0)
@@ -75,20 +72,7 @@ private fun launch(player: Player, direction: Vector) {
 
     player.fallDistance = 0f
     player.velocity = Vector(-direction.x * LAUNCH_BACK, LAUNCH_UP, -direction.z * LAUNCH_BACK)
-
-    var age = 0
-    var task: java.io.Closeable? = null
-    task = interval(2, 2) {
-        age += 2
-        val landed = age > 10 && player.isOnGround
-        if (!player.isOnline || player.isDead || landed || age > MAX_BURN_TICKS) {
-            if (player.isOnline) player.fireTicks = 0
-            task?.close()
-            return@interval
-        }
-        // fire never kills: with low health it stays off
-        if (player.health <= MIN_HEALTH + 1.0) player.fireTicks = 0 else player.fireTicks = 60
-    }
+    player.fireTicks = BURN_TICKS
 }
 
 /** Damages, pushes away and ignites the mobs around the impact point. Spares NPCs, pets and villagers. */
